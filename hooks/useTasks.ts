@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { tasksService } from '@/lib/api';
 import { Task, CreateTaskDto, UpdateTaskDto, TaskFilters } from '@/types/task';
 import { useToast } from './use-toast';
+import { compressImage, UPLOAD_LIMIT_BYTES } from '@/lib/compress-image';
 
 // ==================== QUERY KEYS ====================
 export const taskKeys = {
@@ -211,4 +213,109 @@ export function useSaveTaskItems() {
       });
     },
   });
+}
+
+/**
+ * Hook para subir (o reemplazar) la foto de un item. Comprime la imagen antes:
+ * nginx de producción no acepta peticiones de más de 1 MB.
+ */
+export function useUploadItemPhoto() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({
+      taskId,
+      itemId,
+      file,
+    }: {
+      taskId: string;
+      itemId: string;
+      file: File;
+    }) =>
+      tasksService.uploadItemPhoto(taskId, itemId, await preparePhoto(file)),
+    onSuccess: (task, variables) => {
+      queryClient.setQueryData(taskKeys.detail(variables.taskId), task);
+      queryClient.invalidateQueries({ queryKey: taskKeys.lists() });
+    },
+    onError: (error: any) => {
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        'Error al subir la foto';
+      toast({
+        title: 'No se pudo subir la foto',
+        description: Array.isArray(errorMessage)
+          ? errorMessage.join(', ')
+          : errorMessage,
+        variant: 'destructive',
+      });
+    },
+  });
+}
+
+/** Hook para quitar la foto de un item */
+export function useDeleteItemPhoto() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: ({ taskId, itemId }: { taskId: string; itemId: string }) =>
+      tasksService.deleteItemPhoto(taskId, itemId),
+    onSuccess: (task, variables) => {
+      queryClient.setQueryData(taskKeys.detail(variables.taskId), task);
+      queryClient.invalidateQueries({ queryKey: taskKeys.lists() });
+    },
+    onError: (error: any) => {
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        'Error al quitar la foto';
+      toast({
+        title: 'Error',
+        description: Array.isArray(errorMessage)
+          ? errorMessage.join(', ')
+          : errorMessage,
+        variant: 'destructive',
+      });
+    },
+  });
+}
+
+/** URL local de la foto de un item (se descarga con la sesión) */
+export function useItemPhotoUrl(
+  taskId: string,
+  itemId: string,
+  version: string | null | undefined
+) {
+  const { data: blob, isError } = useQuery({
+    queryKey: ['task-item-photo', itemId, version],
+    queryFn: () => tasksService.getItemPhotoBlob(taskId, itemId, version!),
+    enabled: !!version,
+    staleTime: Infinity,
+  });
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!blob) {
+      setUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(blob);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [blob]);
+  return { url, isError, type: blob?.type };
+}
+
+// Las fotos del celular pesan varios MB: se pasan a JPEG liviano. Si el
+// navegador no puede leerla (HEIC en Chrome) se sube tal cual si cabe.
+async function preparePhoto(file: File): Promise<File> {
+  try {
+    return await compressImage(file);
+  } catch {
+    if (file.size <= UPLOAD_LIMIT_BYTES) return file;
+    throw new Error(
+      'No se pudo procesar la imagen. Prueba con una foto JPG o PNG.'
+    );
+  }
 }

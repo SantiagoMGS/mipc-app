@@ -6,6 +6,8 @@ export interface TaskItem {
   name: string;
   quantity: number;
   price: number;
+  /** Cuándo se subió su foto; null si no tiene */
+  photoUploadedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -878,6 +878,43 @@ export const tasksService = {
   deleteItem: async (taskId: string, itemId: string): Promise<void> => {
     await api.delete(`/tasks/${taskId}/items/${itemId}`);
   },
+
+  /** Sube o reemplaza la foto de un item; devuelve la tarea actualizada */
+  uploadItemPhoto: async (
+    taskId: string,
+    itemId: string,
+    file: File
+  ): Promise<Task> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await api.put(
+      `/tasks/${taskId}/items/${itemId}/photo`,
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    );
+    return response.data;
+  },
+
+  /**
+   * La foto llega con la sesión; se muestra con una URL local. `version` (la
+   * fecha de la foto) evita que el navegador muestre una foto ya reemplazada.
+   */
+  getItemPhotoBlob: async (
+    taskId: string,
+    itemId: string,
+    version: string
+  ): Promise<Blob> => {
+    const response = await api.get(`/tasks/${taskId}/items/${itemId}/photo`, {
+      params: { v: version },
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  deleteItemPhoto: async (taskId: string, itemId: string): Promise<Task> => {
+    const response = await api.delete(`/tasks/${taskId}/items/${itemId}/photo`);
+    return response.data;
+  },
 };
 
 // ============================================

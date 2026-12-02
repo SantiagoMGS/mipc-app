@@ -3,7 +3,15 @@
 import { useRef, useState } from 'react';
 import { Check, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
-import { useDeleteTaskItem, useSaveTaskItems } from '@/hooks/useTasks';
+import {
+  useDeleteTaskItem,
+  useSaveTaskItems,
+  useUploadItemPhoto,
+} from '@/hooks/useTasks';
+import {
+  ItemPhotoButton,
+  NewItemPhotoPicker,
+} from '@/components/TaskItemPhoto';
 import {
   emptyItem,
   parseNumber,
@@ -28,7 +36,7 @@ const iconButton =
 // Mismas columnas que el encabezado de la tabla (ver <th> abajo) para que los
 // campos de una fila en edición queden bajo su columna desde sm
 const formGrid =
-  'grid grid-cols-12 gap-2 items-center sm:gap-0 sm:grid-cols-[minmax(0,1fr)_7rem_10rem_10rem_6rem]';
+  'grid grid-cols-12 gap-2 items-center sm:gap-0 sm:grid-cols-[minmax(0,1fr)_7rem_10rem_10rem_8rem]';
 
 interface ItemFieldsProps {
   item: CreateTaskItemDto;
@@ -98,7 +106,7 @@ function ItemFields({
           className={`${inputClass} text-right`}
         />
       </div>
-      <div className="col-span-5 sm:col-span-1 sm:px-2">
+      <div className="col-span-4 sm:col-span-1 sm:px-2">
         <input
           type="number"
           inputMode="decimal"
@@ -116,7 +124,7 @@ function ItemFields({
       <div className="hidden sm:block sm:px-4 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
         {money(subtotalOf(item))}
       </div>
-      <div className="col-span-4 sm:col-span-1 flex justify-end gap-1 sm:px-2">
+      <div className="col-span-5 sm:col-span-1 flex justify-end gap-1.5 sm:px-2">
         {actions}
       </div>
     </div>
@@ -126,6 +134,8 @@ function ItemFields({
 export default function TaskItemsTable({ task }: { task: Task }) {
   const items = task.taskItems ?? [];
   const saveItems = useSaveTaskItems();
+  const uploadPhoto = useUploadItemPhoto();
+  const [newPhoto, setNewPhoto] = useState<File | null>(null);
   const deleteItem = useDeleteTaskItem();
 
   const [newItem, setNewItem] = useState<CreateTaskItemDto>(emptyItem);
@@ -149,13 +159,28 @@ export default function TaskItemsTable({ task }: { task: Task }) {
     setNewError(error);
     if (error) return;
     const submitted = newItem;
+    const submittedPhoto = newPhoto;
+    const existingIds = new Set(items.map((item) => item.id));
     try {
-      await saveItems.mutateAsync({
+      const saved = await saveItems.mutateAsync({
         taskId: task.id,
         items: [trimItem(submitted)],
       });
       // Si ya empezó a escribir el siguiente mientras guardaba, no se borra
       setNewItem((current) => (current === submitted ? emptyItem() : current));
+      setNewPhoto((current) => (current === submittedPhoto ? null : current));
+      // La foto se sube cuando el item ya existe; mientras, su fila muestra
+      // que está subiendo
+      const created = saved.taskItems?.find(
+        (item) => !existingIds.has(item.id)
+      );
+      if (submittedPhoto && created) {
+        uploadPhoto.mutate({
+          taskId: task.id,
+          itemId: created.id,
+          file: submittedPhoto,
+        });
+      }
       // Listo para escribir el siguiente
       newNameRef.current?.focus();
     } catch {
@@ -238,7 +263,7 @@ export default function TaskItemsTable({ task }: { task: Task }) {
               <th className="sm:w-40 px-2 sm:px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 Subtotal
               </th>
-              <th className="w-[4.5rem] sm:w-24 px-1 sm:px-2 py-3">
+              <th className="w-[6.5rem] sm:w-32 px-1 sm:px-2 py-3">
                 <span className="sr-only">Acciones</span>
               </th>
             </tr>
@@ -319,6 +344,14 @@ export default function TaskItemsTable({ task }: { task: Task }) {
                   </td>
                   <td className="px-1 sm:px-2 py-2">
                     <div className="flex justify-end sm:gap-1">
+                      <ItemPhotoButton
+                        task={task}
+                        item={item}
+                        uploading={
+                          uploadPhoto.isPending &&
+                          uploadPhoto.variables?.itemId === item.id
+                        }
+                      />
                       <button
                         type="button"
                         onClick={() => startEdit(item)}
@@ -374,19 +407,25 @@ export default function TaskItemsTable({ task }: { task: Task }) {
                   // Los campos siguen activos mientras guarda: así el foco vuelve
                   // al nombre apenas termina, para escribir el siguiente
                   actions={
-                    <button
-                      type="button"
-                      onClick={handleAdd}
-                      disabled={isAdding}
-                      className="inline-flex items-center justify-center gap-1.5 h-9 px-3 w-full sm:w-auto rounded-lg text-sm font-medium text-white bg-primary-500 hover:bg-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {isAdding ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Plus className="w-4 h-4" />
-                      )}
-                      Añadir
-                    </button>
+                    <>
+                      <NewItemPhotoPicker
+                        file={newPhoto}
+                        onChange={setNewPhoto}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAdd}
+                        disabled={isAdding}
+                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3 flex-1 sm:flex-none rounded-lg text-sm font-medium text-white bg-primary-500 hover:bg-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isAdding ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Plus className="w-4 h-4" />
+                        )}
+                        Añadir
+                      </button>
+                    </>
                   }
                 />
                 {errorText(newError)}

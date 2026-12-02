@@ -150,3 +150,86 @@ test('en el computador se cargan varios items seguidos con Enter', async ({
   ).toBeVisible();
   await expect(page.getByPlaceholder('Nombre del item')).toHaveCount(0);
 });
+
+// PNG de 2x2 rojo: alcanza para comprobar que la foto se ve
+const PHOTO = {
+  name: 'recibo.png',
+  mimeType: 'image/png',
+  buffer: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==',
+    'base64'
+  ),
+};
+
+test.describe('fotos de los items en el celular', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('la cámara toma la foto de un item, se ve en grande y se quita', async ({
+    page,
+  }) => {
+    const { api, task } = await createTask();
+    await loginStaff(page);
+    await page.goto(`/dashboard/tareas/${task.id}`);
+
+    // El selector abre la cámara trasera del celular
+    const input = page.getByLabel('Archivo de la foto de Hotel', {
+      exact: true,
+    });
+    await expect(input).toHaveAttribute('capture', 'environment');
+    await expect(
+      page.getByRole('button', { name: 'Tomar foto de Hotel' })
+    ).toBeVisible();
+    await input.setInputFiles(PHOTO);
+
+    const thumb = page.getByRole('button', { name: 'Ver foto de Hotel' });
+    await expect(thumb).toBeVisible();
+    const hotel = (await api.get(`/tasks/${task.id}`)).taskItems[1];
+    expect(hotel.photoUploadedAt).toEqual(expect.any(String));
+
+    await thumb.click();
+    const big = page.getByRole('img', { name: 'Foto de Hotel' });
+    await expect(big).toBeVisible();
+    expect(
+      await big.evaluate((img: HTMLImageElement) => img.naturalWidth)
+    ).toBe(2);
+
+    await page.getByRole('button', { name: 'Quitar foto' }).click();
+    await page.getByRole('button', { name: 'Sí, quitar' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Tomar foto de Hotel' })
+    ).toBeVisible();
+    expect(
+      (await api.get(`/tasks/${task.id}`)).taskItems[1].photoUploadedAt
+    ).toBeNull();
+  });
+
+  test('al agregar un item se le puede tomar la foto antes de guardarlo', async ({
+    page,
+  }) => {
+    const { api, task } = await createTask();
+    await loginStaff(page);
+    await page.goto(`/dashboard/tareas/${task.id}`);
+
+    await page
+      .getByLabel('Archivo de la foto del item nuevo', { exact: true })
+      .setInputFiles(PHOTO);
+    await expect(
+      page.getByRole('button', { name: 'Tomar otra foto para el item nuevo' })
+    ).toBeVisible();
+    await newName(page).fill('Peaje');
+    await newPrice(page).fill('12000');
+    await page.getByRole('button', { name: 'Añadir' }).click();
+
+    await expect(
+      page.getByRole('button', { name: 'Ver foto de Peaje' })
+    ).toBeVisible();
+    // La fila de agregar queda limpia, sin la foto
+    await expect(
+      page.getByRole('button', { name: 'Tomar foto del item nuevo' })
+    ).toBeVisible();
+    const peaje = (await api.get(`/tasks/${task.id}`)).taskItems[2];
+    expect(peaje.name).toBe('Peaje');
+    expect(peaje.photoUploadedAt).toEqual(expect.any(String));
+  });
+});

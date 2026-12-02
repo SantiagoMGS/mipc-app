@@ -20,6 +20,8 @@ import { authService } from '@/lib/api';
 import ThemeToggle from '@/components/ThemeToggle';
 import NotificationBell from '@/components/helpdesk/NotificationBell';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import InstallAppBanner from '@/components/InstallAppBanner';
+import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration';
 import { ViewModeProvider } from '@/contexts/ViewModeContext';
 import { USER_ROLE_LABELS, UserRole } from '@/types/user';
 import { getCurrentUserRole } from '@/lib/auth-utils';
@@ -333,8 +335,17 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             </header>
 
             {/* Page Content */}
-            <div className="p-4 md:p-6">{children}</div>
+            <div className="p-4 md:p-6">
+              {/* En el inicio se ofrece instalar el panel como app */}
+              {pathname === '/dashboard' && (
+                <div className="mb-4 md:mb-6">
+                  <InstallAppBanner app="panel" />
+                </div>
+              )}
+              {children}
+            </div>
           </main>
+          <ServiceWorkerRegistration scope="/" />
         </div>
       </ViewModeProvider>
     </ProtectedRoute>

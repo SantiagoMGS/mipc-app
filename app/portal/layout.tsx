@@ -38,15 +38,8 @@ export default function PortalLayout({
 }) {
   return (
     <>
-      {/* Chrome puede ofrecer la instalación antes de que React hidrate: se
-          guarda el evento para que InstallAppBanner lo use después */}
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__mipcInstallPrompt=e;window.dispatchEvent(new Event('mipc-installable'));});`,
-        }}
-      />
       {children}
-      <ServiceWorkerRegistration />
+      <ServiceWorkerRegistration scope="/portal" />
     </>
   );
 }

@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { authService, API_BASE_URL } from '@/lib/api';
 import { Lock, User, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
+import InstallAppBanner from '@/components/InstallAppBanner';
+import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,11 +46,11 @@ export default function LoginPage() {
       // Solo guardamos el token en localStorage para compatibilidad y middleware
       const token =
         response.accessToken || response.access_token || response.token;
-      
+
       if (token) {
         // Guardar en localStorage (para compatibilidad con código existente)
         localStorage.setItem('authToken', token);
-        
+
         // Guardar en cookie regular para el middleware de Next.js
         document.cookie = `authToken=${token}; path=/; max-age=${
           60 * 60 * 24 * 7
@@ -235,6 +237,11 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+        <div className="mt-4">
+          <InstallAppBanner app="panel" variant="inline" />
+        </div>
+        <ServiceWorkerRegistration scope="/" />
 
         {/* Footer */}
         <div className="mt-8 text-center">

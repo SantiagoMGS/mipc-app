@@ -12,16 +12,30 @@ interface BeforeInstallPromptEvent extends Event {
 
 declare global {
   interface Window {
-    // Lo guarda el script en línea de app/portal/layout.tsx
+    // Lo guarda el script en línea de app/layout.tsx
     __mipcInstallPrompt?: BeforeInstallPromptEvent | null;
   }
 }
 
-const DISMISSED_KEY = 'mipcInstallBannerDismissed';
+const TEXTS = {
+  portal: {
+    // Clave de antes: quien ya lo descartó en el portal no lo vuelve a ver
+    dismissedKey: 'mipcInstallBannerDismissed',
+    title: 'Instala la app de MiPC',
+    description: 'Abre tu portal con un toque desde la pantalla de inicio.',
+  },
+  panel: {
+    dismissedKey: 'mipcPanelInstallBannerDismissed',
+    title: 'Instala MiPC Gestión',
+    description: 'Ten el sistema a un toque desde la pantalla de inicio.',
+  },
+};
 
 interface InstallAppBannerProps {
-  /** banner: tarjeta descartable en el portal; inline: botón bajo el login */
+  /** banner: tarjeta descartable; inline: botón bajo el login */
   variant?: 'banner' | 'inline';
+  /** Qué app se instala: el portal de clientes o el panel del personal */
+  app?: 'portal' | 'panel';
 }
 
 /**
@@ -31,7 +45,9 @@ interface InstallAppBannerProps {
  */
 export default function InstallAppBanner({
   variant = 'banner',
+  app = 'portal',
 }: InstallAppBannerProps) {
+  const texts = TEXTS[app];
   const { toast } = useToast();
   const [promptEvent, setPromptEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -46,7 +62,7 @@ export default function InstallAppBanner({
 
     if (variant === 'banner') {
       try {
-        if (localStorage.getItem(DISMISSED_KEY) === '1') return;
+        if (localStorage.getItem(texts.dismissedKey) === '1') return;
       } catch {
         // Sin acceso a localStorage: se muestra igual
       }
@@ -68,7 +84,7 @@ export default function InstallAppBanner({
       window.removeEventListener('mipc-installable', handleInstallable);
       window.removeEventListener('appinstalled', handleInstalled);
     };
-  }, [variant]);
+  }, [variant, texts.dismissedKey]);
 
   if (!isVisible || (!promptEvent && !isIos)) return null;
 
@@ -91,7 +107,7 @@ export default function InstallAppBanner({
 
   const handleDismiss = () => {
     try {
-      localStorage.setItem(DISMISSED_KEY, '1');
+      localStorage.setItem(texts.dismissedKey, '1');
     } catch {
       // Sin acceso a localStorage: solo se oculta en esta visita
     }
@@ -122,10 +138,10 @@ export default function InstallAppBanner({
       />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-gray-800 dark:text-white">
-          Instala la app de MiPC
+          {texts.title}
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          Abre tu portal con un toque desde la pantalla de inicio.
+          {texts.description}
         </p>
       </div>
       <button

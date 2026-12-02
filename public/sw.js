@@ -1,11 +1,12 @@
-// Service worker del portal de clientes (PWA).
+// Service worker de las apps instalables (PWA): el portal de clientes lo
+// registra con alcance /portal y el panel del personal con alcance /.
 //
 // Nunca guarda en caché la API ni el HTML de las páginas: son datos privados
-// del cliente y deben estar siempre al día. Solo guarda los archivos estáticos
+// y deben estar siempre al día. Solo guarda los archivos estáticos
 // con hash de Next (inmutables), los íconos y la página sin conexión.
 //
 // Al cambiar este archivo, subir VERSION para que se descarte la caché vieja.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `mipc-portal-${VERSION}`;
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png'];

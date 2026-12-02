@@ -1,0 +1,24 @@
+{
+  "id": "/dashboard",
+  "name": "MiPC Tecnología - Sistema de Gestión",
+  "short_name": "MiPC Gestión",
+  "description": "Órdenes de servicio, tareas, clientes y mesa de ayuda de MiPC Tecnología.",
+  "lang": "es-CO",
+  "dir": "ltr",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f9fafb",
+  "theme_color": "#ffffff",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Tareas", "url": "/dashboard/tareas", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Órdenes de servicio", "url": "/dashboard/ordenes-servicio", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mesa de ayuda", "url": "/dashboard/mesa-de-ayuda", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

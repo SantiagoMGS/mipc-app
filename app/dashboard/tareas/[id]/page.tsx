@@ -7,6 +7,7 @@ import TaskFormModal from '@/components/TaskFormModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { downloadTaskExcel, downloadTaskPdf } from '@/lib/exportTask';
 import {
   ArrowLeft,
   Edit,
@@ -18,6 +19,9 @@ import {
   Circle,
   DollarSign,
   Package,
+  FileSpreadsheet,
+  FileDown,
+  Loader2,
 } from 'lucide-react';
 
 export default function DetalleTaskPage() {
@@ -33,6 +37,25 @@ export default function DetalleTaskPage() {
   // Estados
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
+  const [exporting, setExporting] = useState<'excel' | 'pdf' | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const handleExport = async (format: 'excel' | 'pdf') => {
+    if (!task || exporting) return;
+    setExporting(format);
+    setExportError(null);
+    try {
+      if (format === 'excel') await downloadTaskExcel(task);
+      else await downloadTaskPdf(task);
+    } catch (err) {
+      console.error(`Error al generar el ${format}:`, err);
+      setExportError(
+        `No se pudo generar el ${format === 'excel' ? 'Excel' : 'PDF'}. Intenta de nuevo.`
+      );
+    } finally {
+      setExporting(null);
+    }
+  };
 
   const handleEdit = () => {
     setIsModalOpen(true);
@@ -104,7 +127,7 @@ export default function DetalleTaskPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-3">
         <Button
           variant="ghost"
           onClick={handleBack}
@@ -114,7 +137,35 @@ export default function DetalleTaskPage() {
           <ArrowLeft className="w-5 h-5" />
           <span className="hidden sm:inline">Volver a Tareas</span>
         </Button>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap justify-end gap-2 sm:gap-3">
+          <Button
+            variant="outline"
+            onClick={() => handleExport('excel')}
+            disabled={exporting !== null}
+            className="flex items-center gap-2"
+            aria-label="Descargar en Excel"
+          >
+            {exporting === 'excel' ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <FileSpreadsheet className="w-4 h-4" />
+            )}
+            Excel
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => handleExport('pdf')}
+            disabled={exporting !== null}
+            className="flex items-center gap-2"
+            aria-label="Descargar en PDF"
+          >
+            {exporting === 'pdf' ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <FileDown className="w-4 h-4" />
+            )}
+            PDF
+          </Button>
           <Button
             variant="outline"
             onClick={handleEdit}
@@ -133,6 +184,16 @@ export default function DetalleTaskPage() {
           </Button>
         </div>
       </div>
+
+      {exportError && (
+        <div
+          role="alert"
+          className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3 flex items-center gap-2 text-sm text-red-700 dark:text-red-300"
+        >
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          {exportError}
+        </div>
+      )}
 
       {/* Información Principal */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">

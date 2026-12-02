@@ -174,3 +174,41 @@ export function useDeleteTaskItem() {
     },
   });
 }
+
+/**
+ * Hook para agregar y modificar items desde el detalle de la tarea, sin pasar
+ * por el modal. No muestra aviso de éxito: la fila nueva o cambiada ya lo dice.
+ */
+export function useSaveTaskItems() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: ({
+      taskId,
+      items,
+      updatedItems,
+    }: {
+      taskId: string;
+    } & Pick<UpdateTaskDto, 'items' | 'updatedItems'>) =>
+      tasksService.update(taskId, { items, updatedItems }),
+    onSuccess: (task, variables) => {
+      // La respuesta ya trae la tarea con sus items: se pinta sin otra petición
+      queryClient.setQueryData(taskKeys.detail(variables.taskId), task);
+      queryClient.invalidateQueries({ queryKey: taskKeys.lists() });
+    },
+    onError: (error: any) => {
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        'Error al guardar el item';
+      toast({
+        title: 'Error',
+        description: Array.isArray(errorMessage)
+          ? errorMessage.join(', ')
+          : errorMessage,
+        variant: 'destructive',
+      });
+    },
+  });
+}

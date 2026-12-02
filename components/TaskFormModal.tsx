@@ -10,6 +10,14 @@ import {
   UpdateTaskDto,
 } from '@/types/task';
 import { useDeleteTaskItem } from '@/hooks/useTasks';
+import {
+  emptyItem,
+  parseNumber,
+  showNumber,
+  subtotalOf,
+  trimItem,
+  validateItem,
+} from '@/lib/taskItems';
 
 interface TaskFormModalProps {
   isOpen: boolean;
@@ -17,42 +25,12 @@ interface TaskFormModalProps {
   onSubmit: (data: CreateTaskDto & UpdateTaskDto) => Promise<void>;
   task?: Task | null;
   title: string;
+  /** false en el detalle de la tarea, que edita los items en su propia tabla */
+  showItems?: boolean;
 }
 
 const inputClass =
   'block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
-
-// Un campo numérico vacío queda en NaN para poder borrarlo y escribir otro
-// valor; la validación lo rechaza al agregar o al guardar.
-const parseNumber = (value: string) => (value === '' ? NaN : Number(value));
-const showNumber = (value: number) => (Number.isNaN(value) ? '' : value);
-
-const emptyItem = (): CreateTaskItemDto => ({
-  name: '',
-  quantity: 1,
-  price: NaN,
-});
-
-function validateItem(item: CreateTaskItemDto): string | null {
-  if (!item.name.trim()) return 'El nombre del item es requerido';
-  if (!Number.isInteger(item.quantity) || item.quantity < 1) {
-    return 'La cantidad debe ser un número entero de al menos 1';
-  }
-  if (Number.isNaN(item.price)) {
-    return 'El precio es requerido (0 si no tiene costo)';
-  }
-  if (item.price < 0) return 'El precio no puede ser negativo';
-  return null;
-}
-
-const trimItem = (item: CreateTaskItemDto): CreateTaskItemDto => ({
-  name: item.name.trim(),
-  quantity: item.quantity,
-  price: item.price,
-});
-
-const subtotalOf = (item: CreateTaskItemDto) =>
-  (item.quantity || 0) * (item.price || 0);
 
 interface ItemRowProps {
   item: CreateTaskItemDto;
@@ -145,6 +123,7 @@ export default function TaskFormModal({
   onSubmit,
   task,
   title,
+  showItems = true,
 }: TaskFormModalProps) {
   const [formData, setFormData] = useState<CreateTaskDto>({
     customer: '',
@@ -498,150 +477,152 @@ export default function TaskFormModal({
             </div>
           </div>
 
-          {/* Sección de items */}
-          <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
-            <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">
-              Items
-            </h3>
+          {/* Sección de items (el detalle de la tarea los edita en su tabla) */}
+          {showItems && (
+            <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
+              <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">
+                Items
+              </h3>
 
-            {/* Agregar nuevo item */}
-            <div className="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg mb-4">
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-                <div className="md:col-span-5">
-                  <input
-                    type="text"
-                    placeholder="Nombre del item"
-                    value={newItem.name}
-                    onChange={(e) =>
-                      setNewItem({ ...newItem, name: e.target.value })
-                    }
-                    className={inputClass}
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    placeholder="Cantidad"
-                    min="1"
-                    step="1"
-                    value={showNumber(newItem.quantity)}
-                    onChange={(e) =>
-                      setNewItem({
-                        ...newItem,
-                        quantity: parseNumber(e.target.value),
-                      })
-                    }
-                    className={inputClass}
-                  />
-                </div>
-                <div className="md:col-span-3">
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    placeholder="Precio"
-                    min="0"
-                    step="0.01"
-                    value={showNumber(newItem.price)}
-                    onChange={(e) =>
-                      setNewItem({
-                        ...newItem,
-                        price: parseNumber(e.target.value),
-                      })
-                    }
-                    className={inputClass}
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <button
-                    type="button"
-                    onClick={handleAddItem}
-                    className="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
-                  >
-                    <Plus className="w-4 h-4" />
-                    Agregar
-                  </button>
+              {/* Agregar nuevo item */}
+              <div className="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg mb-4">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                  <div className="md:col-span-5">
+                    <input
+                      type="text"
+                      placeholder="Nombre del item"
+                      value={newItem.name}
+                      onChange={(e) =>
+                        setNewItem({ ...newItem, name: e.target.value })
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      placeholder="Cantidad"
+                      min="1"
+                      step="1"
+                      value={showNumber(newItem.quantity)}
+                      onChange={(e) =>
+                        setNewItem({
+                          ...newItem,
+                          quantity: parseNumber(e.target.value),
+                        })
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                  <div className="md:col-span-3">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      placeholder="Precio"
+                      min="0"
+                      step="0.01"
+                      value={showNumber(newItem.price)}
+                      onChange={(e) =>
+                        setNewItem({
+                          ...newItem,
+                          price: parseNumber(e.target.value),
+                        })
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <button
+                      type="button"
+                      onClick={handleAddItem}
+                      className="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Agregar
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Lista de items (editables) */}
-            {allItems.length > 0 ? (
-              <div className="space-y-2">
-                <div className="hidden md:grid grid-cols-12 gap-2 px-3 py-2 bg-gray-100 dark:bg-gray-700 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-300 uppercase">
-                  <span className="col-span-5">Nombre</span>
-                  <span className="col-span-2 text-right">Cantidad</span>
-                  <span className="col-span-2 text-right">Precio</span>
-                  <span className="col-span-2 text-right">Subtotal</span>
-                  <span className="col-span-1" />
-                </div>
+              {/* Lista de items (editables) */}
+              {allItems.length > 0 ? (
+                <div className="space-y-2">
+                  <div className="hidden md:grid grid-cols-12 gap-2 px-3 py-2 bg-gray-100 dark:bg-gray-700 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-300 uppercase">
+                    <span className="col-span-5">Nombre</span>
+                    <span className="col-span-2 text-right">Cantidad</span>
+                    <span className="col-span-2 text-right">Precio</span>
+                    <span className="col-span-2 text-right">Subtotal</span>
+                    <span className="col-span-1" />
+                  </div>
 
-                {/* Items existentes (solo en modo edición) */}
-                {task &&
-                  existingItems.map((item, index) => {
-                    const modified = isModified(item);
-                    return (
+                  {/* Items existentes (solo en modo edición) */}
+                  {task &&
+                    existingItems.map((item, index) => {
+                      const modified = isModified(item);
+                      return (
+                        <ItemRow
+                          key={item.id}
+                          item={item}
+                          className={
+                            modified
+                              ? 'bg-amber-50 dark:bg-amber-900/10'
+                              : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
+                          }
+                          tag={
+                            modified && (
+                              <p className="mt-1 text-xs text-amber-700 dark:text-amber-400 font-medium">
+                                Modificado (se guarda al pulsar Guardar)
+                              </p>
+                            )
+                          }
+                          onChange={(changes) =>
+                            handleChangeExistingItem(index, changes)
+                          }
+                          onRemove={() => handleRemoveItem(index, true)}
+                          removeDisabled={deleteItemMutation.isPending}
+                        />
+                      );
+                    })}
+
+                  {/* Items nuevos (en edición) o items en modo creación */}
+                  {(task ? newItemsToAdd : formData.items || []).map(
+                    (item, index) => (
                       <ItemRow
-                        key={item.id}
+                        key={`new-${index}`}
                         item={item}
                         className={
-                          modified
-                            ? 'bg-amber-50 dark:bg-amber-900/10'
+                          task
+                            ? 'bg-green-50 dark:bg-green-900/10'
                             : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
                         }
                         tag={
-                          modified && (
-                            <p className="mt-1 text-xs text-amber-700 dark:text-amber-400 font-medium">
-                              Modificado (se guarda al pulsar Guardar)
+                          task && (
+                            <p className="mt-1 text-xs text-green-600 dark:text-green-400 font-medium">
+                              Nuevo
                             </p>
                           )
                         }
                         onChange={(changes) =>
-                          handleChangeExistingItem(index, changes)
+                          handleChangeNewItem(index, changes)
                         }
-                        onRemove={() => handleRemoveItem(index, true)}
-                        removeDisabled={deleteItemMutation.isPending}
+                        onRemove={() => handleRemoveItem(index, false)}
                       />
-                    );
-                  })}
+                    )
+                  )}
 
-                {/* Items nuevos (en edición) o items en modo creación */}
-                {(task ? newItemsToAdd : formData.items || []).map(
-                  (item, index) => (
-                    <ItemRow
-                      key={`new-${index}`}
-                      item={item}
-                      className={
-                        task
-                          ? 'bg-green-50 dark:bg-green-900/10'
-                          : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
-                      }
-                      tag={
-                        task && (
-                          <p className="mt-1 text-xs text-green-600 dark:text-green-400 font-medium">
-                            Nuevo
-                          </p>
-                        )
-                      }
-                      onChange={(changes) =>
-                        handleChangeNewItem(index, changes)
-                      }
-                      onRemove={() => handleRemoveItem(index, false)}
-                    />
-                  )
-                )}
-
-                <div className="flex justify-end gap-4 px-3 py-3 bg-gray-50 dark:bg-gray-700 rounded-lg text-sm text-gray-800 dark:text-gray-200">
-                  <span className="font-semibold">Total:</span>
-                  <span className="font-bold">${total.toLocaleString()}</span>
+                  <div className="flex justify-end gap-4 px-3 py-3 bg-gray-50 dark:bg-gray-700 rounded-lg text-sm text-gray-800 dark:text-gray-200">
+                    <span className="font-semibold">Total:</span>
+                    <span className="font-bold">${total.toLocaleString()}</span>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
-                No hay items agregados
-              </p>
-            )}
-          </div>
+              ) : (
+                <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
+                  No hay items agregados
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Botones de acción */}
           <div className="flex gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">

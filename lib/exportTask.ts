@@ -6,13 +6,20 @@ import type { Task } from '@/types/task';
 const LOGO_URL = '/logo_mipc_tec.png';
 const LOGO_RATIO = 374 / 180; // ancho / alto del PNG
 
-const money = (value: number) => `$${Math.round(value).toLocaleString('es-CO')}`;
+const money = (value: number) =>
+  `$${Math.round(value).toLocaleString('es-CO')}`;
 
 const fullDate = (iso: string) =>
-  new Date(iso).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' });
+  new Date(iso).toLocaleString('es-CO', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  });
 
 const taskTotal = (task: Task) =>
-  (task.taskItems ?? []).reduce((sum, item) => sum + item.quantity * item.price, 0);
+  (task.taskItems ?? []).reduce(
+    (sum, item) => sum + item.quantity * item.price,
+    0
+  );
 
 // "TOUS BARRANQUILLA" → "tarea-tous-barranquilla-e142b7e5"
 const fileName = (task: Task, ext: string) => {
@@ -54,7 +61,8 @@ const loadLogo = async (): Promise<string | null> => {
 };
 
 const statusLabel = (task: Task) => (task.isDone ? 'Completada' : 'Pendiente');
-const invoiceLabel = (task: Task) => (task.hasInvoice ? 'Con factura' : 'Sin factura');
+const invoiceLabel = (task: Task) =>
+  task.hasInvoice ? 'Con factura' : 'Sin factura';
 
 export async function downloadTaskExcel(task: Task): Promise<void> {
   const [{ default: ExcelJS }, logo] = await Promise.all([
@@ -124,14 +132,23 @@ export async function downloadTaskExcel(task: Task): Promise<void> {
 
   // Tabla de items
   const border = { style: 'thin' as const, color: { argb: 'FFD1D5DB' } };
-  const allBorders = { top: border, left: border, bottom: border, right: border };
+  const allBorders = {
+    top: border,
+    left: border,
+    bottom: border,
+    right: border,
+  };
   const moneyFormat = '"$"#,##0';
 
   const header = sheet.getRow(row);
   header.values = ['Nombre', 'Cantidad', 'Precio unitario', 'Subtotal'];
   header.eachCell((cell, col) => {
     cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F2937' } };
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF1F2937' },
+    };
     cell.border = allBorders;
     cell.alignment = { horizontal: col === 1 ? 'left' : 'right' };
   });
@@ -145,7 +162,10 @@ export async function downloadTaskExcel(task: Task): Promise<void> {
     r.getCell(2).value = item.quantity;
     r.getCell(3).value = item.price;
     // Fórmula, para que el subtotal se recalcule si editan la hoja
-    r.getCell(4).value = { formula: `B${row}*C${row}`, result: item.quantity * item.price };
+    r.getCell(4).value = {
+      formula: `B${row}*C${row}`,
+      result: item.quantity * item.price,
+    };
     r.getCell(3).numFmt = moneyFormat;
     r.getCell(4).numFmt = moneyFormat;
     r.eachCell((cell) => (cell.border = allBorders));
@@ -153,7 +173,10 @@ export async function downloadTaskExcel(task: Task): Promise<void> {
   }
   if (items.length === 0) {
     sheet.getCell(`A${row}`).value = 'No hay items asociados a esta tarea';
-    sheet.getCell(`A${row}`).font = { italic: true, color: { argb: 'FF6B7280' } };
+    sheet.getCell(`A${row}`).font = {
+      italic: true,
+      color: { argb: 'FF6B7280' },
+    };
     sheet.mergeCells(`A${row}:D${row}`);
     row++;
   }
@@ -163,13 +186,20 @@ export async function downloadTaskExcel(task: Task): Promise<void> {
   totalRow.getCell(3).alignment = { horizontal: 'right' };
   totalRow.getCell(4).value =
     items.length > 0
-      ? { formula: `SUM(D${firstItemRow}:D${row - 1})`, result: taskTotal(task) }
+      ? {
+          formula: `SUM(D${firstItemRow}:D${row - 1})`,
+          result: taskTotal(task),
+        }
       : 0;
   totalRow.getCell(4).numFmt = moneyFormat;
   [3, 4].forEach((col) => {
     const cell = totalRow.getCell(col);
     cell.font = { bold: true };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F4F6' } };
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFF3F4F6' },
+    };
     cell.border = allBorders;
   });
 
@@ -178,7 +208,7 @@ export async function downloadTaskExcel(task: Task): Promise<void> {
     new Blob([buffer], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     }),
-    fileName(task, 'xlsx'),
+    fileName(task, 'xlsx')
   );
 }
 
@@ -207,7 +237,7 @@ export async function downloadTaskPdf(task: Task): Promise<void> {
     `Generado el ${new Date().toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' })}`,
     pageWidth - margin,
     y + 4,
-    { align: 'right' },
+    { align: 'right' }
   );
   y += 26;
 
@@ -224,7 +254,7 @@ export async function downloadTaskPdf(task: Task): Promise<void> {
   doc.text(
     `Tarea #${task.id.slice(0, 8)}  ·  ${statusLabel(task)}  ·  ${invoiceLabel(task)}`,
     margin,
-    y,
+    y
   );
   y += 10;
 
@@ -284,7 +314,11 @@ export async function downloadTaskPdf(task: Task): Promise<void> {
     theme: 'grid',
     styles: { fontSize: 10, cellPadding: 2.5, lineColor: [209, 213, 219] },
     headStyles: { fillColor: [...dark], textColor: 255, fontStyle: 'bold' },
-    footStyles: { fillColor: [243, 244, 246], textColor: [...dark], fontStyle: 'bold' },
+    footStyles: {
+      fillColor: [243, 244, 246],
+      textColor: [...dark],
+      fontStyle: 'bold',
+    },
     columnStyles: {
       1: { halign: 'right', cellWidth: 24 },
       2: { halign: 'right', cellWidth: 36 },

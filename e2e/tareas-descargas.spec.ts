@@ -31,7 +31,11 @@ test('la tarea se descarga en Excel y en PDF con sus items y el total', async ({
     `tarea-${customer.toLowerCase().replace(/ /g, '-')}-${task.id.slice(0, 8)}.xlsx`
   );
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(await readFile(await excel.path()));
+  // Los tipos de exceljs esperan el Buffer de @types/node viejo
+  const xlsx = await readFile(await excel.path());
+  await workbook.xlsx.load(
+    xlsx as unknown as Parameters<typeof workbook.xlsx.load>[0]
+  );
   const sheet = workbook.getWorksheet('Tarea')!;
   const rows: unknown[][] = [];
   sheet.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));

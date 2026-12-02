@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useTask, useUpdateTask, useDeleteTask } from '@/hooks/useTasks';
 import TaskFormModal from '@/components/TaskFormModal';
+import TaskItemsTable from '@/components/TaskItemsTable';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -117,12 +118,6 @@ export default function DetalleTaskPage() {
       </div>
     );
   }
-
-  const totalItems =
-    task.taskItems?.reduce(
-      (sum, item) => sum + item.quantity * item.price,
-      0
-    ) || 0;
 
   return (
     <div className="space-y-6">
@@ -285,7 +280,7 @@ export default function DetalleTaskPage() {
       </div>
 
       {/* Items de la Tarea */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6">
         <div className="flex items-center gap-2 mb-4">
           <Package className="w-5 h-5 text-gray-700 dark:text-gray-300" />
           <h2 className="text-xl font-bold text-gray-800 dark:text-white">
@@ -293,75 +288,7 @@ export default function DetalleTaskPage() {
           </h2>
         </div>
 
-        {task.taskItems && task.taskItems.length > 0 ? (
-          <div className="space-y-4">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 dark:bg-gray-900/50">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Nombre
-                    </th>
-                    <th className="hidden sm:table-cell px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Cantidad
-                    </th>
-                    <th className="hidden sm:table-cell px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Precio Unitario
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Subtotal
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                  {task.taskItems.map((item) => (
-                    <tr key={item.id}>
-                      <td className="px-4 py-3 text-sm text-gray-800 dark:text-gray-200">
-                        {item.name}
-                        <span className="block sm:hidden text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                          {item.quantity} × $
-                          {item.price.toLocaleString('es-CO')}
-                        </span>
-                      </td>
-                      <td className="hidden sm:table-cell px-4 py-3 text-sm text-gray-800 dark:text-gray-200 text-right">
-                        {item.quantity}
-                      </td>
-                      <td className="hidden sm:table-cell px-4 py-3 text-sm text-gray-800 dark:text-gray-200 text-right">
-                        ${item.price.toLocaleString('es-CO')}
-                      </td>
-                      <td className="px-4 py-3 text-sm font-medium text-gray-800 dark:text-gray-200 text-right">
-                        ${(item.quantity * item.price).toLocaleString('es-CO')}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot className="bg-gray-50 dark:bg-gray-900/50">
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className="hidden sm:table-cell px-4 py-3 text-sm font-semibold text-gray-800 dark:text-gray-200 text-right"
-                    >
-                      Total:
-                    </td>
-                    <td className="sm:hidden px-4 py-3 text-sm font-semibold text-gray-800 dark:text-gray-200 text-right">
-                      Total:
-                    </td>
-                    <td className="px-4 py-3 text-sm font-bold text-gray-800 dark:text-gray-200 text-right">
-                      ${totalItems.toLocaleString('es-CO')}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-        ) : (
-          <div className="text-center py-8">
-            <Package className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-            <p className="text-gray-500 dark:text-gray-400">
-              No hay items asociados a esta tarea
-            </p>
-          </div>
-        )}
+        <TaskItemsTable task={task} />
       </div>
 
       {/* Modal de Edición */}
@@ -371,6 +298,7 @@ export default function DetalleTaskPage() {
         onSubmit={handleSubmit}
         task={task}
         title="Editar Tarea"
+        showItems={false}
       />
 
       {/* Diálogo de Confirmación de Eliminación */}
